@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RedLab — Laboratorio de Periodismo</title>
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@300;400;500;600;700;800;900&family=Franklin+Gothic+Demi+Cond&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#ffffff;
+  --surface:#f9f9f9;
+  --fg:#1a1a1a;
+  --muted:#6b6b6b;
+  --border:#e5e5e5;
+  --accent:#F9C80E;
+  --accent-dark:#d4a800;
+  --parchment:#f4ecdc;
+}
+html{scroll-behavior:auto}
+body{font-family:'Libre Franklin',sans-serif;color:var(--fg);background:var(--bg);line-height:1.6;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+
+.stage{position:relative;height:600vh;width:100%;z-index:1}
+.sticky{position:sticky;top:0;height:100vh;overflow:hidden;z-index:1}
+
+/* Hero background */
+.hero-bg{position:absolute;inset:0;background:linear-gradient(160deg,#1a1a1a 0%,#2d2d2d 25%,#1a1a1a 50%,#0d0d0d 75%,#111 100%);z-index:0}
+.hero-bg::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 30% 50%,rgba(249,200,14,0.07) 0%,transparent 70%)}
+.hero-pattern{position:absolute;inset:0;z-index:1;opacity:0.4}
+.hero-pattern::after{content:'';position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,0.04) 1px,transparent 1px);background-size:40px 40px}
+
+.hero-content{position:absolute;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#fff;padding:24px;will-change:opacity,filter}
+.hero-title{font-family:'Franklin Gothic Demi Cond','Libre Franklin',sans-serif;font-size:clamp(36px,6vw,90px);font-weight:700;line-height:0.92;letter-spacing:-0.02em;margin-bottom:10px;text-transform:uppercase}
+.hero-subtitle{font-size:clamp(18px,2.2vw,36px);font-weight:300;letter-spacing:0.08em;margin-bottom:4px;opacity:0.92}
+.hero-gni{font-size:clamp(11px,0.9vw,16px);font-weight:400;letter-spacing:0.18em;text-transform:uppercase;opacity:0.5;margin-bottom:28px}
+.hero-logos{display:flex;gap:24px;align-items:center}
+.hero-logo-box{border:1px solid rgba(255,255,255,0.25);padding:8px 18px;border-radius:2px;font-size:10px;letter-spacing:0.14em;text-transform:uppercase;opacity:0.65;transition:opacity 0.3s}
+.hero-logo-box:hover{opacity:1}
+
+.hero-yellow-accent{position:absolute;top:-80px;right:-80px;width:260px;height:260px;background:var(--accent);border-radius:0 0 0 100%;z-index:5;opacity:0.7}
+
+.scroll-hint{position:absolute;bottom:36px;left:50%;transform:translateX(-50%);z-index:10;display:flex;flex-direction:column;align-items:center;color:#fff;pointer-events:none;will-change:opacity}
+.scroll-hint .well{position:relative;width:20px;height:34px;overflow:hidden}
+@keyframes scrollArrow{0%{transform:translateY(-6px);opacity:0}40%{opacity:1}100%{transform:translateY(10px);opacity:0}}
+.scroll-arrow{position:absolute;inset:0;animation:scrollArrow 1.6s ease-in-out infinite}
+
+/* Reveal — a rectangular editorial stage that expands with the sequence */
+.reveal{position:absolute;inset:0;z-index:20;background:var(--bg);clip-path:inset(50% 50% 50% 50% round 2px);will-change:clip-path;display:flex;align-items:center;justify-content:center}
+.reveal::before{content:'';position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(rgba(26,26,26,0.045) 0.7px,transparent 0.7px);background-size:12px 12px;opacity:0.28}
+
+/* Orbit */
+.orbit-wrapper{position:absolute;width:150vw;height:150vh;left:-25vw;top:-25vh;display:flex;align-items:center;justify-content:center;will-change:transform;pointer-events:none}
+.orbit-stage{position:relative;width:800px;height:800px;transform-origin:center center;pointer-events:none}
+.orbit-stage .orbit-card{pointer-events:auto}
+.orbit-guide{position:absolute;left:0;top:0;width:1200px;height:540px;border:1px solid rgba(26,26,26,0.14);border-radius:2px;transform-origin:center;opacity:0;pointer-events:none;will-change:width,height,opacity,transform}
+
+.orbit-card{position:absolute;left:0;top:0;width:340px;height:401px;display:grid;grid-template-rows:58% 42%;will-change:transform,opacity;transform-origin:center;cursor:pointer;overflow:hidden;border-radius:2px;text-decoration:none;color:inherit;background:#fff;transition:box-shadow 0.55s ease,border-color 0.55s ease;backface-visibility:hidden;border:1px solid rgba(26,26,26,0.16);box-shadow:0 8px 24px rgba(23,22,18,0.08);contain:layout paint;touch-action:manipulation;-webkit-tap-highlight-color:rgba(249,200,14,0.28)}
+.orbit-card::before{content:'';position:absolute;inset:0 auto 0 0;width:5px;background:var(--accent);z-index:3;opacity:0;transition:opacity 0.55s ease}
+.orbit-card:hover,.orbit-card:focus-visible{box-shadow:0 18px 46px rgba(23,22,18,0.18);border-color:rgba(26,26,26,0.4);z-index:9999!important}
+.orbit-card:focus-visible{outline:4px solid var(--accent);outline-offset:5px}
+.orbit-card.focal{border-color:rgba(26,26,26,0.72);box-shadow:0 28px 80px rgba(23,22,18,0.2)}
+.orbit-card.focal::before{opacity:1}
+.orbit-card-img{position:relative;min-height:0;overflow:hidden;background:#d7d8d5}
+.orbit-card-img::after{content:'';position:absolute;inset:0;background:rgba(17,17,17,0.08);transition:opacity 0.55s ease}
+.orbit-card-img img{width:100%;height:100%;object-fit:cover;filter:grayscale(0.72) saturate(0.55) contrast(1.02);transition:filter 0.55s ease,transform 0.7s ease}
+.orbit-card:hover .orbit-card-img img,.orbit-card.focal .orbit-card-img img{filter:grayscale(0) saturate(0.9) contrast(1.03)}
+.orbit-card:hover .orbit-card-img img{transform:scale(1.025)}
+.orbit-card.focal .orbit-card-img::after{opacity:0}
+.orbit-card-number{position:absolute;top:16px;right:16px;z-index:2;color:#fff;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;text-shadow:0 1px 5px rgba(0,0,0,0.5)}
+.orbit-card-body{min-height:0;padding:20px 22px 22px 26px;display:flex;flex-direction:column;align-items:flex-start;background:#fff}
+.orbit-card-cat{display:inline-block;margin-bottom:12px;padding:4px 8px;background:var(--accent);color:var(--fg);font-size:11px;font-weight:800;line-height:1.15;letter-spacing:0;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.orbit-card-title{font-family:'Franklin Gothic Demi Cond','Libre Franklin',sans-serif;font-size:24px;font-weight:700;line-height:1.04;letter-spacing:0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;color:var(--fg);text-wrap:balance}
+.orbit-card-author{margin-top:auto;padding-top:12px;color:var(--muted);font-size:12px;line-height:1.3}
+
+/* Editorial detail paired with the focal card */
+.focal-label{position:absolute;left:max(40px,calc((100vw - 1440px)/2));top:50%;z-index:999;width:min(360px,30vw);pointer-events:none;font-family:'Libre Franklin',sans-serif;opacity:0;will-change:opacity,transform;padding:8px 0 8px 22px;border-left:4px solid var(--accent);white-space:normal}
+.focal-label::after{content:'';position:absolute;left:100%;top:27px;width:clamp(60px,22vw,420px);height:1px;background:rgba(26,26,26,0.22)}
+.focal-label .fl-meta{display:flex;align-items:center;gap:10px;margin-bottom:14px;color:var(--muted);font-size:11px;font-weight:700;text-transform:uppercase;font-variant-numeric:tabular-nums}
+.focal-label .fl-category{padding:4px 7px;background:var(--accent);color:var(--fg)}
+.focal-label .fl-title{font-family:'Franklin Gothic Demi Cond','Libre Franklin',sans-serif;font-size:36px;font-weight:700;line-height:0.98;letter-spacing:0;color:var(--fg);margin-bottom:14px;text-wrap:balance}
+.focal-label .fl-description{max-width:34ch;margin-bottom:16px;color:#4d4d4d;font-size:14px;line-height:1.55;text-wrap:pretty}
+.focal-label .fl-author{font-size:13px;font-weight:600;color:var(--fg)}
+.focal-label .fl-position{margin-left:auto}
+
+.center-reveal{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:30;text-align:center;pointer-events:none;opacity:0;will-change:opacity,filter}
+.center-reveal-title{font-family:'Franklin Gothic Demi Cond','Libre Franklin',sans-serif;font-size:64px;font-weight:700;color:var(--fg);line-height:1.1;letter-spacing:0}
+.center-reveal-subtitle{font-size:18px;font-weight:400;color:var(--muted);margin-top:8px;letter-spacing:0}
+.reveal-caption{position:absolute;bottom:38px;left:50%;transform:translateX(-50%);z-index:30;width:max-content;max-width:calc(100% - 40px);text-align:center;pointer-events:none;opacity:0;will-change:opacity,filter}
+.reveal-caption strong{display:block;font-family:'Franklin Gothic Demi Cond','Libre Franklin',sans-serif;font-size:28px;font-weight:700;color:var(--fg);letter-spacing:0}
+.reveal-caption span{font-size:13px;color:var(--muted)}
+.orbit-outro{position:absolute;left:50%;top:50%;z-index:40;width:min(620px,calc(100% - 40px));transform:translate(-50%,-50%);text-align:center;pointer-events:none;opacity:0;will-change:opacity}
+.orbit-outro::before{content:'';display:block;width:44px;height:5px;margin:0 auto 18px;background:var(--accent)}
+.orbit-outro-kicker{margin-bottom:10px;color:var(--muted);font-size:12px;font-weight:700;text-transform:uppercase}
+.orbit-outro-title{font-family:'Franklin Gothic Demi Cond','Libre Franklin',sans-serif;font-size:54px;font-weight:700;line-height:0.98;letter-spacing:0;text-wrap:balance}
+.orbit-outro-copy{max-width:46ch;margin:18px auto 0;color:var(--muted);font-size:15px;line-height:1.55}
+
+/* Post-stage sections */
+.notes-section{position:relative;z-index:2;max-width:1440px;margin:0 auto;padding:80px 32px}
+.notes-section .notes-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:24px}
+.notes-section .note-card{display:block;text-decoration:none;color:inherit;border:1px solid var(--border);transition:box-shadow 0.3s,transform 0.3s}
+.notes-section .note-card:hover{box-shadow:0 4px 20px rgba(0,0,0,0.06);transform:translateY(-2px)}
+.notes-section .note-img{position:relative;aspect-ratio:16/9;overflow:hidden;background:linear-gradient(135deg,#e8e8e8,#d0d0d0)}
+.notes-section .note-img .np{width:100%;height:100%;object-fit:cover;filter:sepia(0.35) saturate(0.6) hue-rotate(-3deg) brightness(1.05);transition:filter 0.4s ease;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:14px;letter-spacing:0.05em}
+.notes-section .note-img:hover .np{filter:none}
+.notes-section .note-cat{background:var(--accent);color:var(--fg);padding:6px 12px;font-size:11px;font-weight:600;letter-spacing:0.15em;text-transform:uppercase}
+.notes-section .note-body{padding:14px 16px 16px}
+.notes-section .note-title{font-size:clamp(14px,1.1vw,17px);font-weight:700;line-height:1.3;margin-bottom:4px}
+.notes-section .note-author{font-size:13px;color:var(--muted)}
+
+.tools-section{background:var(--accent);padding:80px 32px;position:relative;z-index:2}
+.tools-wrap{max-width:1440px;margin:0 auto}
+.tools-title{font-size:clamp(28px,3.5vw,48px);font-weight:800;margin-bottom:40px;color:var(--fg)}
+.tools-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:24px}
+.tool-card{background:#fff;padding:28px;transition:transform 0.3s,box-shadow 0.3s}
+.tool-card:hover{transform:translateY(-3px);box-shadow:0 8px 24px rgba(0,0,0,0.08)}
+.tool-icon{width:44px;height:44px;margin-bottom:16px;background:var(--fg);display:flex;align-items:center;justify-content:center}
+.tool-icon svg{width:22px;height:22px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tool-card h3{font-size:17px;font-weight:700;margin-bottom:6px}
+.tool-card p{font-size:14px;color:var(--muted);line-height:1.5;margin-bottom:14px}
+.tool-card a{font-size:12px;font-weight:600;color:var(--fg);text-decoration:none;letter-spacing:0.06em}
+.tool-card a:hover{text-decoration:underline}
+
+.newsletter-section{padding:64px 32px 80px;max-width:640px;margin:0 auto;text-align:center;position:relative;z-index:2}
+.newsletter-section h2{font-size:clamp(24px,3vw,38px);font-weight:800;margin-bottom:10px}
+.newsletter-section p{font-size:15px;color:var(--muted);margin-bottom:28px}
+.newsletter-form{display:flex;align-items:center;gap:12px;border-bottom:1px solid rgba(0,0,0,0.35);padding-bottom:8px}
+.newsletter-form input{background:transparent;flex:1;outline:none;border:none;font-size:15px;color:var(--fg);font-family:'Libre Franklin',sans-serif}
+.newsletter-form button{background:none;font-size:11px;font-weight:600;letter-spacing:0.25em;text-transform:uppercase;color:var(--fg);cursor:pointer;white-space:nowrap}
+
+.footer{background:var(--parchment);color:var(--fg);padding:48px 32px;position:relative;z-index:2}
+.footer-wrap{max-width:1440px;margin:0 auto}
+.footer-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:40px;margin-bottom:60px}
+.footer-col h4{font-size:11px;font-weight:600;letter-spacing:0.3em;text-transform:uppercase;color:rgba(0,0,0,0.55);margin-bottom:20px}
+.footer-col a{display:block;font-size:14px;color:rgba(0,0,0,0.85);text-decoration:none;margin-bottom:10px}
+.footer-col a:hover{text-decoration:underline}
+.footer-bottom{border-top:1px solid rgba(0,0,0,0.12);padding-top:24px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px}
+.footer-copy{font-size:11px;font-weight:500;letter-spacing:0.2em;text-transform:uppercase;color:rgba(0,0,0,0.55)}
+.footer-social{display:flex;gap:20px}
+.footer-social a{font-size:11px;font-weight:500;letter-spacing:0.2em;text-transform:uppercase;color:var(--fg);text-decoration:none}
+.footer-social a:hover{text-decoration:underline}
+
+@media(max-width:959px){
+  .notes-section .notes-grid{grid-template-columns:repeat(2,1fr);gap:20px}
+  .tools-grid{grid-template-columns:repeat(2,1fr)}
+  .footer-grid{grid-template-columns:repeat(2,1fr)}
+  .focal-label{left:28px;width:min(320px,38vw)}
+  .focal-label .fl-title{font-size:30px}
+}
+@media(max-width:640px){
+  .notes-section .notes-grid{grid-template-columns:1fr;gap:16px}
+  .tools-grid{grid-template-columns:1fr}
+  .footer-grid{grid-template-columns:1fr}
+  .hero-logos{flex-direction:column;gap:12px}
+  .hero-yellow-accent{width:140px;height:140px;top:-50px;right:-50px}
+  .notes-section{padding:48px 20px}
+  .tools-section{padding:48px 20px}
+  .focal-label{left:18px;right:18px;top:auto;bottom:62px;width:auto;padding:14px 16px 14px 18px;background:rgba(255,255,255,0.94);border-left-width:3px;box-shadow:0 8px 30px rgba(0,0,0,0.08);backdrop-filter:blur(8px)}
+  .focal-label::after{display:none}
+  .focal-label .fl-meta{margin-bottom:8px;font-size:9px}
+  .focal-label .fl-title{margin-bottom:7px;font-size:24px;line-height:1.02}
+  .focal-label .fl-description{display:none}
+  .focal-label .fl-author{font-size:11px}
+  .center-reveal-title{font-size:42px}
+  .center-reveal-subtitle{font-size:14px}
+  .reveal-caption{bottom:24px}
+  .reveal-caption strong{font-size:23px}
+  .orbit-outro-title{font-size:38px}
+  .orbit-outro-copy{font-size:13px}
+}
+@media(prefers-reduced-motion:reduce){
+  .scroll-arrow{animation:none}
+  .orbit-card,.orbit-card-img img,.orbit-card-img::after{transition:none}
+}
+</style>
+</head>
+<body>
+
+<div class="stage" id="stage">
+  <div class="sticky">
+    <div class="hero-bg"></div>
+    <div class="hero-pattern"></div>
+    <div class="hero-yellow-accent"></div>
+
+    <div class="hero-content" id="heroContent">
+      <h1 class="hero-title">Laboratorio de Periodismo</h1>
+      <div class="hero-subtitle">RedLab</div>
+      <div class="hero-gni">Google News Initiative</div>
+      <div class="hero-logos">
+        <div class="hero-logo-box">FOPEA</div>
+        <div class="hero-logo-box">Google News Initiative</div>
+      </div>
+    </div>
+
+    <div class="scroll-hint" id="scrollHint">
+      <div class="well">
+        <svg class="scroll-arrow" width="20" height="34" viewBox="0 0 20 34" fill="none"><path d="M10 4 V28 M3 21 L10 28 L17 21" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+    </div>
+
+    <div class="reveal" id="reveal">
+      <div class="orbit-wrapper" id="orbitWrapper">
+        <div class="orbit-stage" id="orbitStage">
+          <div class="orbit-guide" id="orbitGuide" aria-hidden="true"></div>
+          <!-- 16 orbit cards injected by JS -->
+        </div>
+      </div>
+      <!-- Center reveal text inside the rectangular stage -->
+      <div class="center-reveal" id="centerReveal">
+        <div class="center-reveal-title">RedLab</div>
+        <div class="center-reveal-subtitle">El futuro del periodismo investigativo</div>
+      </div>
+      <!-- Hero overlay copy inside reveal -->
+      <div class="reveal-caption" id="revealText">
+        <strong>16 investigaciones</strong>
+        <span>Archivo periodístico RedLab · 2025</span>
+      </div>
+      <div class="orbit-outro" id="orbitOutro" aria-hidden="true">
+        <div class="orbit-outro-kicker">Archivo RedLab · 16 investigaciones</div>
+        <div class="orbit-outro-title">Muchas miradas. Un laboratorio abierto.</div>
+        <p class="orbit-outro-copy">Historias para entender los problemas públicos y ampliar la conversación.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<section class="tools-section" id="toolsSection">
+  <div class="tools-wrap">
+    <h2 class="tools-title">Herramientas</h2>
+    <div class="tools-grid">
+      <div class="tool-card"><div class="tool-icon"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div><h3>Guía de Investigación</h3><p>Recursos, métodos y buenas prácticas para periodistas de investigación.</p><a href="#">Acceder →</a></div>
+      <div class="tool-card"><div class="tool-icon"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg></div><h3>Formato de Datos</h3><p>Plantillas, bases de datos abiertas y herramientas de análisis.</p><a href="#">Acceder →</a></div>
+      <div class="tool-card"><div class="tool-icon"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div><h3>Red de Contactos</h3><p>Conectá con otros laboratoristas y expertos del sector.</p><a href="#">Acceder →</a></div>
+      <div class="tool-card"><div class="tool-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg></div><h3>Convocatoria Abierta</h3><p>Participá del próximo ciclo de becas y proyectos.</p><a href="#">Acceder →</a></div>
+    </div>
+  </div>
+</section>
+
+<section class="newsletter-section" id="newsletterSection">
+  <h2>Mantente al día</h2>
+  <p>Recibí las últimas investigaciones y convocatorias de RedLab en tu casilla.</p>
+  <form class="newsletter-form" onsubmit="return false;"><input type="email" placeholder="tu@email.com"><button type="submit">Suscribirse →</button></form>
+</section>
+
+<footer class="footer">
+  <div class="footer-wrap">
+    <div class="footer-grid">
+      <div class="footer-col"><h4>Programa</h4><a href="#">Sobre RedLab</a><a href="#">Convocatorias</a><a href="#">Investigaciones</a><a href="#">Publicaciones</a></div>
+      <div class="footer-col"><h4>Herramientas</h4><a href="#">Guía de Investigación</a><a href="#">Formato de Datos</a><a href="#">Red de Contactos</a><a href="#">Convocatoria Abierta</a></div>
+      <div class="footer-col"><h4>Aliados</h4><a href="#">FOPEA</a><a href="#">Google News Initiative</a><a href="#">Medios asociados</a></div>
+      <div class="footer-col"><h4>Contacto</h4><a href="#">redlab@fopea.org</a><a href="#">Prensa</a><a href="#">Colaboraciones</a></div>
+    </div>
+    <div class="footer-bottom">
+      <div class="footer-copy">© 2026 RedLab — Laboratorio de Periodismo. FOPEA + Google News Initiative.</div>
+      <div class="footer-social"><a href="#">Instagram</a><a href="#">Twitter</a><a href="#">YouTube</a></div>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var stage=document.getElementById('stage');
+  var heroContent=document.getElementById('heroContent');
+  var reveal=document.getElementById('reveal');
+  var scrollHint=document.getElementById('scrollHint');
+  var orbitStage=document.getElementById('orbitStage');
+  var orbitGuide=document.getElementById('orbitGuide');
+  var revealText=document.getElementById('revealText');
+  var centerEl=document.getElementById('centerReveal');
+  var orbitOutro=document.getElementById('orbitOutro');
+
+  var TOTAL=16, BASE=800, CARD_BASE=340;
+  var prefersReducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  var notes=[
+    {cat:'Investigación',title:'La deuda invisible: cómo los municipios ocultaron gastos',author:'Ana Lucía Rossi',excerpt:'Documentos públicos y presupuestos difíciles de seguir revelan el costo de la opacidad local.',image:'./public/caso2/PoderJudicial.jpg',alt:'Edificio del Poder Judicial de Mendoza'},
+    {cat:'Género',title:'Mujeres en la sombra: periodismo desde los márgenes',author:'Camila Herrera',excerpt:'Historias que recuperan las voces que suelen quedar reducidas a un expediente.',image:'./public/caso4/01.jpeg',alt:'Retrato realizado para una investigación sobre justicia'},
+    {cat:'Derechos',title:'El costo de la paciencia: justicia retrasada en AL',author:'Martín Espinoza',excerpt:'Cuando los tiempos del proceso se convierten en otra forma de desigualdad.',image:'./public/caso3/img10_caso2.jpeg',alt:'Actividad vinculada con el acceso a la justicia'},
+    {cat:'Educación',title:'Aulas vacías: la crisis educativa post-pandemia',author:'Laura Benítez',excerpt:'Comunidades educativas que reconstruyen aprendizajes y vínculos después de la emergencia.',image:'./public/caso7/cursoperiodismodigital.jpg',alt:'Curso de formación y periodismo digital'},
+    {cat:'Medio Ambiente',title:'Tierra en disputa: comunidades vs. corporaciones',author:'Rodrigo Sánchez',excerpt:'Territorios, recursos y participación pública frente a proyectos de gran escala.',image:'./public/caso5/Lucia,victima.jpg',alt:'Persona frente al Área Naval Austral en Ushuaia'},
+    {cat:'Política',title:'Las redes del poder: lobbying corporativo en democracia',author:'Valentina Ríos',excerpt:'Reuniones, documentos y decisiones que permiten reconstruir cómo se ejerce influencia.',image:'./public/caso6/JUZGADO_N°7.jpg',alt:'Reunión de trabajo en un juzgado federal'},
+    {cat:'Salud',title:'Salud mental: el tabú que explota en las redacciones',author:'Federico Morales',excerpt:'Periodistas revisan las condiciones de trabajo y las estrategias colectivas de cuidado.',image:'./public/caso8/FiscalesComprometidos.jpeg',alt:'Equipo reunido alrededor de una mesa de trabajo'},
+    {cat:'Tecnología',title:'Datos abiertos, decisiones cerradas',author:'Isabela Fernández',excerpt:'Publicar información no alcanza cuando los formatos impiden comprenderla y controlarla.',image:'./public/caso9/img1.jpg',alt:'Exposición pública sobre datos abiertos'},
+    {cat:'Derechos',title:'El precio del progreso: desplazamientos forzados',author:'Diego Acuña',excerpt:'Familias y organizaciones documentan transformaciones territoriales sin consulta efectiva.',image:'./public/caso3/img4_caso2.jpeg',alt:'Registro visual de una investigación territorial'},
+    {cat:'Ética',title:'Cámaras ocultas: la ética del periodismo encubierto',author:'Luciana Villaga',excerpt:'Interés público, consentimiento y límites editoriales antes de ocultar una identidad.',image:'./public/caso9/juez.jpg',alt:'Juez entrevistado para una investigación periodística'},
+    {cat:'Investigación',title:'Agua contaminada: un escándalo silencioso',author:'Fernando Rojas',excerpt:'Análisis de laboratorio y reclamos vecinales exponen fallas persistentes de control.',image:'./public/caso2/Equipooficinadepequeñascausasyconsumo.jpg',alt:'Equipo de una oficina pública reunido'},
+    {cat:'Tecnología',title:'La brecha digital no es solo tecnología',author:'Carolina Pineda',excerpt:'Conectividad, habilidades y diseño definen quién accede de verdad a un servicio.',image:'./public/caso3/img1_caso2.jpeg',alt:'Placa informativa de una iniciativa pública'},
+    {cat:'Memoria',title:'Memoria rota: los archivos del terrorismo de Estado',author:'Andrés Quiroga',excerpt:'Fondos dispersos y nuevas prácticas para preservar y conectar evidencia histórica.',image:'./public/caso7/Periodismojudicial.jpg',alt:'Periodistas y funcionarios judiciales durante una actividad'},
+    {cat:'Migración',title:'Frontera sur: historias desde la línea',author:'María del Carmen Díaz',excerpt:'Movilidad, controles y derechos narrados desde comunidades alejadas de las decisiones.',image:'./public/caso8/ARTElapiz.jpeg',alt:'Obra visual realizada para una campaña de prevención'},
+    {cat:'Medios',title:'El monopolio mediático y la democracia',author:'Santiago Peralta',excerpt:'Experiencias locales que buscan ampliar fuentes, agendas y voces en la conversación pública.',image:'./public/caso9/Charla.avif',alt:'Charla pública sobre justicia y comunicación'},
+    {cat:'Libertad',title:'Periodismo en peligro: 2025 en números',author:'Elena Gutiérrez',excerpt:'Amenazas, hostigamiento y precariedad trazan un mapa federal de riesgos para informar.',image:'./public/caso10/fotosSebastián/SEBASTIA,_HUGO,_BIRON_Y_NOA(8).jpg',alt:'Familia retratada para una historia periodística'}
+  ];
+
+  // Build orbit cards
+  var cards=[];
+  var cx=BASE/2, cy=BASE/2;
+  for(var i=0;i<TOTAL;i++){
+    var n=notes[i];
+    var a=document.createElement('a');
+    a.href='#';
+    a.className='orbit-card';
+    a.setAttribute('data-idx',i);
+    a.setAttribute('aria-label',n.title+', por '+n.author);
+    a.innerHTML=
+      '<div class="orbit-card-img"><img src="'+n.image+'" alt="'+n.alt+'" width="340" height="233" loading="lazy"><span class="orbit-card-number">'+String(i+1).padStart(2,'0')+'</span></div>'+
+      '<div class="orbit-card-body"><div class="orbit-card-cat">'+n.cat+'</div><div class="orbit-card-title">'+n.title+'</div><div class="orbit-card-author">Por '+n.author+'</div></div>';
+    orbitStage.appendChild(a);
+    cards.push(a);
+  }
+
+  // Focal label — positioned in reveal (outside orbit rotation)
+  var flDiv=document.createElement('div');
+  flDiv.className='focal-label';
+  flDiv.innerHTML='<div class="fl-meta"><span class="fl-category"></span><span class="fl-position"></span></div><div class="fl-title"></div><div class="fl-description"></div><div class="fl-author"></div>';
+  reveal.appendChild(flDiv);
+  var flCategory=flDiv.querySelector('.fl-category');
+  var flPosition=flDiv.querySelector('.fl-position');
+  var flTitle=flDiv.querySelector('.fl-title');
+  var flDescription=flDiv.querySelector('.fl-description');
+  var flAuthor=flDiv.querySelector('.fl-author');
+
+
+
+  function track(p,stops,values){
+    if(p<=stops[0])return values[0];
+    var n=stops.length;
+    if(p>=stops[n-1])return values[n-1];
+    for(var i=0;i<n-1;i++){
+      if(p>=stops[i]&&p<=stops[i+1]){
+        var t=(p-stops[i])/(stops[i+1]-stops[i]);
+        return values[i]+(values[i+1]-values[i])*t;
+      }
+    }
+    return values[n-1];
+  }
+
+  function progressOfStage(){
+    var rect=stage.getBoundingClientRect();
+    var total=stage.offsetHeight-window.innerHeight;
+    if(total<=0)return 0;
+    return Math.max(0,Math.min(1,-rect.top/total));
+  }
+
+  var orbitProgress=0;
+  var prevScroll=0;
+  var lastTime=0;
+  var lastFocalIdx=-1;
+
+  function frame(time){
+    var p=progressOfStage();
+
+    // Hero
+    heroContent.style.opacity=track(p,[0,0.04,0.12],[1,1,0]);
+    heroContent.style.filter="blur("+track(p,[0,0.04,0.12],[0,0,10])+"px)";
+
+    // Scroll hint
+    scrollHint.style.opacity=track(p,[0,0.02,0.08],[1,1,0]);
+
+    // The white editorial field opens as a rectangle and resolves to full screen.
+    var clipY=track(p,[0,0.08,0.18,0.84,0.94,1],[50,50,5,5,1,0]);
+    var clipX=track(p,[0,0.08,0.18,0.84,0.94,1],[50,50,4,4,1,0]);
+    reveal.style.clipPath="inset("+clipY+"% "+clipX+"% "+clipY+"% "+clipX+"% round 2px)";
+
+    // Reveal text fade
+    var cOp=track(p,[0.08,0.14,0.18,0.25,1],[0,1,1,0,0]);
+    centerEl.style.opacity=cOp;
+    centerEl.style.filter="blur("+((1-cOp)*6)+"px)";
+
+    var rtOp=track(p,[0.12,0.18,0.25,0.78,0.87],[0,1,1,1,0]);
+    revealText.style.opacity=rtOp;
+    revealText.style.filter="blur("+((1-rtOp)*6)+"px)";
+    var outroOp=track(p,[0,0.87,0.93,1],[0,0,1,1]);
+    orbitOutro.style.opacity=outroOp;
+    orbitOutro.setAttribute('aria-hidden',outroOp>0.5?'false':'true');
+
+    // ── Orbit ──
+    // Responsive scale: fit 800px design space into viewport
+    var sc=Math.min(window.innerWidth/800, window.innerHeight/800, 1.6);
+    orbitStage.style.transform='scale('+sc+')';
+
+    // Rectangular loop: long horizontal runs create room to read each card.
+    var isMobile=window.innerWidth<768;
+    var pathW0=isMobile?720:1200, pathH0=isMobile?860:540;
+    var pathWBrowse=isMobile?1040:1640, pathHBrowse=isMobile?980:540;
+    var pathW=track(p,[0,0.15,0.28,0.85,1],[pathW0,pathW0,pathWBrowse,pathWBrowse,pathW0]);
+    var pathH=track(p,[0,0.15,0.28,0.85,1],[pathH0,pathH0,pathHBrowse,pathHBrowse,pathH0]);
+    var halfW=pathW/2, halfH=pathH/2;
+    var ringTy0=isMobile?Math.round(window.innerHeight*0.02):0;
+    var ringTy=track(p,[0,0.15,0.28,0.85,0.95,1],[ringTy0,ringTy0,0,0,ringTy0,ringTy0]);
+    var itemS0=isMobile?148:150;
+    var browseItemS=isMobile?310:360;
+    var itemS=track(p,[0,0.18,0.28,0.85,0.95],[itemS0,itemS0,browseItemS,browseItemS,itemS0]);
+    var ringTx0=isMobile?-90:0;
+    var ringTxBrowse=isMobile?-280:-540;
+    var ringTx=track(p,[0,0.15,0.28,0.85,0.95,1],[ringTx0,ringTx0,ringTxBrowse,ringTxBrowse,ringTx0,ringTx0]);
+    var fs=track(p,[0,0.15,0.28,0.85,0.95],[0,0,1,1,0]);
+    var cardH=1.18;
+
+    // Orbit progress — idle rotation in Stage 0, scroll-driven in browsing zone
+    var scrollDelta=p-prevScroll;
+    prevScroll=p;
+    if(p>0.15&&p<0.85){
+      orbitProgress+=scrollDelta*300;
+    }else if(time&&!prefersReducedMotion){
+      var dt=time-(lastTime||time);
+      orbitProgress+=dt/1000*1.5;
+    }
+    lastTime=time;
+
+    // Compute focal index
+    var focalIdx=0;
+    var minDist=999;
+    var exitOpacity=track(p,[0,0.90,0.98,1],[1,1,0,0]);
+    orbitGuide.style.width=pathW+'px';
+    orbitGuide.style.height=pathH+'px';
+    orbitGuide.style.transform='translate3d('+(cx+ringTx-halfW)+'px,'+(cy+ringTy-halfH)+'px,0)';
+    orbitGuide.style.opacity=track(p,[0,0.10,0.18,0.84,0.94,1],[0,0,1,1,0.55,0])*exitOpacity;
+    for(var i=0;i<TOTAL;i++){
+      var rawPos=(((orbitProgress+i/TOTAL*100)%100)+100)%100;
+      var dist=Math.min(rawPos,100-rawPos);
+      if(dist<minDist){minDist=dist;focalIdx=i;}
+    }
+
+    for(var i=0;i<TOTAL;i++){
+      var rawPos=(((orbitProgress+i/TOTAL*100)%100)+100)%100;
+      var pathDistance=rawPos/100*(4*(halfW+halfH));
+      var pathX, pathY;
+
+      // Start at the middle of the right edge and move clockwise.
+      if(pathDistance<halfH){
+        pathX=halfW;
+        pathY=pathDistance;
+      }else if(pathDistance<halfH+2*halfW){
+        pathX=halfW-(pathDistance-halfH);
+        pathY=halfH;
+      }else if(pathDistance<3*halfH+2*halfW){
+        pathX=-halfW;
+        pathY=halfH-(pathDistance-halfH-2*halfW);
+      }else if(pathDistance<3*halfH+4*halfW){
+        pathX=-halfW+(pathDistance-3*halfH-2*halfW);
+        pathY=-halfH;
+      }else{
+        pathX=halfW;
+        pathY=-halfH+(pathDistance-3*halfH-4*halfW);
+      }
+      var x=cx+pathX+ringTx;
+      var y=cy+pathY+ringTy;
+
+      // Give the focal card and its neighbours a stronger editorial hierarchy.
+      var dist=Math.min(rawPos,100-rawPos);
+      var tScale;
+      if(dist<7){
+        var ratio=dist/7;
+        tScale=0.4+(Math.cos(ratio*Math.PI)+1)/2*0.6;
+      }else{
+        tScale=0.4;
+      }
+      var cardScale=1-fs*(1-tScale);
+      var finalScale=itemS/CARD_BASE*cardScale;
+      var cardX=x-CARD_BASE/2;
+      var cardY=y-(CARD_BASE*cardH)/2;
+      cards[i].style.transform='translate3d('+cardX+'px,'+cardY+'px,0) scale('+finalScale+')';
+      cards[i].style.zIndex=Math.round(cardScale*100)+10;
+      cards[i].style.opacity=(0.16+0.84*cardScale)*exitOpacity;
+      cards[i].classList.toggle('focal',i===focalIdx);
+    }
+
+    // Focal label — fixed editorial panel paired with the right-side focal card
+    var fRawPos=(((orbitProgress+focalIdx/TOTAL*100)%100)+100)%100;
+    var nearFocus=fRawPos<12||fRawPos>88;
+    var labelOpacity=nearFocus?track(p,[0,0.20,0.28,0.81,0.89],[0,0,1,1,0]):0;
+    flDiv.style.opacity=labelOpacity;
+    flDiv.style.transform=isMobile?'translateY('+(1-labelOpacity)*10+'px)':'translateY(-50%) translateX('+(1-labelOpacity)*-12+'px)';
+    if(focalIdx!==lastFocalIdx){
+      flCategory.textContent=notes[focalIdx].cat;
+      flPosition.textContent=String(focalIdx+1).padStart(2,'0')+' / '+TOTAL;
+      flTitle.textContent=notes[focalIdx].title;
+      flDescription.textContent=notes[focalIdx].excerpt;
+      flAuthor.textContent='Por '+notes[focalIdx].author;
+      lastFocalIdx=focalIdx;
+    }
+
+    reveal.style.opacity=1;
+
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+  // ── IntersectionObserver reveals ──
+
+  // Tools cards
+  var toolCards=document.querySelectorAll('.tool-card');
+  var tObs=new IntersectionObserver(function(entries){
+    entries.forEach(function(e){
+      if(e.isIntersecting){
+        e.target.style.opacity='1';
+        e.target.style.transform='translateY(0)';
+        e.target.style.filter='blur(0)';
+        tObs.unobserve(e.target);
+      }
+    });
+  },{threshold:0.15});
+  toolCards.forEach(function(c,i){
+    c.style.opacity='0';
+    c.style.transform='translateY(20px)';
+    c.style.filter='blur(4px)';
+    c.style.transition='opacity 0.5s ease '+(i*80+200)+'ms, transform 0.5s ease '+(i*80+200)+'ms, filter 0.5s ease '+(i*80+200)+'ms';
+    tObs.observe(c);
+  });
+
+  // Newsletter + footer
+  var fadeEls=[].slice.call(document.querySelectorAll('.newsletter-section,.footer'));
+  var fObs=new IntersectionObserver(function(entries){
+    entries.forEach(function(e){
+      if(e.isIntersecting){
+        e.target.style.opacity='1';
+        e.target.style.transform='translateY(0)';
+        e.target.style.filter='blur(0)';
+        fObs.unobserve(e.target);
+      }
+    });
+  },{threshold:0.1});
+  fadeEls.forEach(function(el){
+    el.style.opacity='0';
+    el.style.transform='translateY(24px)';
+    el.style.filter='blur(6px)';
+    el.style.transition='opacity 0.6s ease 0.1s, transform 0.6s ease 0.1s, filter 0.6s ease 0.1s';
+    fObs.observe(el);
+  });
+
+  // Full notes grid (below stage)
+  var notesGrid=document.querySelector('.notes-section');
+  if(notesGrid){
+    notesGrid.style.opacity='0';
+    notesGrid.style.transform='translateY(30px)';
+    notesGrid.style.filter='blur(6px)';
+    notesGrid.style.transition='opacity 0.6s ease 0.15s, transform 0.6s ease 0.15s, filter 0.6s ease 0.15s';
+    var ngObs=new IntersectionObserver(function(entries){
+      entries.forEach(function(e){
+        if(e.isIntersecting){
+          e.target.style.opacity='1';
+          e.target.style.transform='translateY(0)';
+          e.target.style.filter='blur(0)';
+          ngObs.unobserve(e.target);
+        }
+      });
+    },{threshold:0.08});
+    ngObs.observe(notesGrid);
+  }
+})();
+</script>
+</body>
+</html>
